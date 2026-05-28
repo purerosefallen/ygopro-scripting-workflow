@@ -117,7 +117,7 @@
    - 同一个编号效果复制多个触发时点（例如召唤成功和特殊召唤成功的 clone）仍然共享同一个 count code，不要因为 clone 额外加 `id+o`。
    - 如果官方相似脚本使用 `EFFECT_COUNT_CODE_OATH`、`EFFECT_COUNT_CODE_DUEL` 等额外 count flag，必须照 ocgcore/官方脚本的签名和语义确认后再写，不要凭印象拼常量。
 
-7. 所有发动类效果都必须设置 `description`，包括 trigger、ignition、quick 效果。通常写法是 `e:SetDescription(aux.Stringid(id,n))`；如果是 `Clone()` 出来的另一个发动效果，也要确认它继承的 description 是否仍然对应正确文本，不正确就重新 `SetDescription(...)`。
+7. 所有 `SetType` 包含 `EFFECT_TYPE_IGNITION`、`EFFECT_TYPE_TRIGGER_O`、`EFFECT_TYPE_TRIGGER_F`、`EFFECT_TYPE_QUICK_O`、`EFFECT_TYPE_QUICK_F` 的效果都必须设置 `description`。通常写法是 `e:SetDescription(aux.Stringid(id,n))`；如果是 `Clone()` 出来的另一个发动效果，也要确认它继承的 description 是否仍然对应正确文本，不正确就重新 `SetDescription(...)`。
 8. 只要脚本里使用了 `aux.Stringid(id,n)`，就必须同步编辑目标 `.cdb` 的 `texts.str{n+1}` 字段：`aux.Stringid(id,0)` 对应 `str1`，`aux.Stringid(id,1)` 对应 `str2`，依此类推。这些字符串用于效果描述、选项、确认提示等；缺失会导致客户端显示 unknown 文本。编辑 `.cdb` 时仍然使用 `ygopro-cdb-encode` 通过 node 处理。
 9. 写完后不要只看语法，要通过红字检查和测试验证实际流程。
 
