@@ -157,6 +157,8 @@ npm run check:redtext -- workspace/foo/a.cdb:11111111,22222222 workspace/bar/b.c
 - 卡号：`11111111`
 - 测试文件：`tests/workspace/foo/bar/baz/c11111111.spec.ts`
 
+测试需要额外 fixture 时，放在对应 `.spec.ts` 同级目录下的 `fixtures/` 子目录，例如 `tests/workspace/foo/bar/baz/fixtures/helper.cdb` 或 `tests/workspace/foo/bar/baz/fixtures/script/c11111111.lua`。fixture 可以包含 `.cdb`、配套 `script/`、图片或其他测试辅助文件；不要放到顶层 `tests/fixtures/`，应跟使用它的目标测试目录归档在一起。
+
 每个测试文件必须包含 unit 和 e2e 两类测试。
 
 ### Unit 测试
