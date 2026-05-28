@@ -85,12 +85,12 @@
 
 ## 什么时候不写脚本
 
-以 `ygopro/ocgcore/interpreter.cpp` 和 `ygopro/ocgcore/card_data.h` 为准：
+满足以下任一情况时，不写 `script/c{code}.lua`：
 
-- 注册卡片时内核调用 `data.get_original_code()` 加载脚本；`get_original_code()` 返回 `alias ? alias : code`。因此 `alias != 0` 的卡不要为自己的 `code` 写脚本，它会读取被 alias 指向的原始代码脚本。
-- `is_load_script` 的判断是：`code == TEMP_CARD_ID` 不加载；否则 `!(type & TYPE_NORMAL) || (type & TYPE_PENDULUM)` 才加载。
-- 所以，非灵摆通常怪兽不写脚本。通常衍生物/Token 如果带 `TYPE_NORMAL` 且不是灵摆，也不写脚本。
-- 灵摆通常怪兽虽然有 `TYPE_NORMAL`，但因为有 `TYPE_PENDULUM`，仍然会加载脚本，需要按效果写。
+- 目标卡是异画复用卡：`alias != 0`，本 workspace 存在 `code == alias` 的原始版本卡，且 `code` 与 `alias` 相差小于 20。此时只为原始版本卡维护 `script/c{alias}.lua`。
+- 目标卡是非灵摆通常怪兽：`type & TYPE_NORMAL (0x10) != 0`，且 `type & TYPE_PENDULUM (0x1000000) == 0`。
+
+不满足以上条件的效果卡、魔法卡、陷阱卡，以及灵摆通常怪兽，都按效果文本写脚本。
 
 ## 编写脚本流程
 
