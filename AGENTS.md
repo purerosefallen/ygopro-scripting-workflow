@@ -174,6 +174,7 @@ npm run check:redtext -- workspace/foo/a.cdb:11111111,22222222 workspace/bar/b.c
 
 - 结构参考 `tests/sample/standalone.spec.ts`。
 - 用 `ctx.addCard(...)` 布置手牌、卡组、墓地、场上、额外卡组等。
+- 如果 workspace 内 `.cdb` 卡池不全，导致缺少特定字段/种族/属性等测试用卡，优先从 `ygopro/cards.cdb` 里选一张合适的官方卡加入场面，再用 `ctx.evaluate(...)` 给那张卡临时注册效果改造成需要的测试卡。常见做法是注册 `EFFECT_ADD_SETCODE`、`EFFECT_CHANGE_RACE`、`EFFECT_CHANGE_ATTRIBUTE`、`EFFECT_CHANGE_TYPE`、`EFFECT_CHANGE_LEVEL` 等单体效果；如果要让卡组、里侧等位置的卡也能被字段筛选到，`EFFECT_ADD_SETCODE` 等效果可能需要加 `EFFECT_FLAG_SET_AVAILABLE`。这只用于补齐测试布场，不要因此跳过真实 e2e 流程。
 - 用 `advance(...)`、`state(...)`、`CardHandle` 的 `summon()`、`activate()`、`select()` 等方法模拟真实客户端操作。
 - 使用 `ygopro-msg-encode` 的 `YGOProMsg*` 类判断当前 MSG，再返回对应 response。
 - 需要理解客户端消息和 response 时，参考 `ref/ygopro-msg-encode/`、`ref/ygopro-jstest/` 和 `ygopro/gframe/`。
