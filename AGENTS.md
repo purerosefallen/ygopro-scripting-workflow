@@ -178,6 +178,8 @@ npm run check:redtext -- workspace/foo/a.cdb:11111111,22222222 workspace/bar/b.c
 - 使用 `ygopro-msg-encode` 的 `YGOProMsg*` 类判断当前 MSG，再返回对应 response。
 - 需要理解客户端消息和 response 时，参考 `ref/ygopro-msg-encode/`、`ref/ygopro-jstest/` 和 `ygopro/gframe/`。
 - 检查效果可以发动、target 正确、operation 正确、处理后区域和数值正确。
+- e2e 必须覆盖卡片的全部效果。融合、同调、超量、连接等召唤手续或特殊召唤条件也属于需要覆盖的内容，应该实际完成一次对应召唤；一个效果有多个分支、选项或处理路径时，每个分支都要有独立用例。
+- 带 `1回合1次`、`1回合只能使用1次`、`这个卡名的效果1回合只能使用1次` 等次数限制的效果，e2e 必须验证发动过后不能再次发动。卡名 1 次的效果还要布置另一张同名卡，确认第一张发动后另一张也不能发动；“这个卡名的①②的效果1回合只能有1次使用其中任意1个”这类共享次数的效果，还要确认这张卡的另一个编号效果也不能发动。
 - 召唤、特殊召唤、从手卡发动魔法·陷阱、盖放魔法·陷阱后，通常会先出现位置/表示形式选择。`return card.summon()`、`return card.specialSummon()`、`return card.activate()`、`return card.sset()` 之后，应紧跟 `advance(SummonPlaceAdvancor())` 或把 `SummonPlaceAdvancor()` 放在随后一次 `advance(...)` 的最前面，再继续断言连锁、选项或选卡 MSG。
 - 检索对象、效果对象、素材、解放、费用选择等会决定效果是否写对的关键选择，必须单独 `state(...)` 到对应 MSG 做断言，不能完全依赖自动推进。
 - 关键选择禁止只写 `.advance(SlientAdvancor(), SelectCardAdvancor(...))` 这类在断言前自动通过的代码。必须先停在对应 MSG，例如 `YGOProMsgSelectCard`、`YGOProMsgSelectUnselectCard`、`YGOProMsgSelectSum`、`YGOProMsgSelectTribute`，检查 `msg.cards` / `msg.selectableCards` / `msg.unselectableCards` / `min` / `max` 等字段，明确断言“应该能选的卡在候选里、应该不能选的卡不在候选里”。
