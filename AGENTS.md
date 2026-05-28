@@ -182,6 +182,15 @@ npm run check:redtext -- workspace/foo/a.cdb:11111111,22222222 workspace/bar/b.c
 - e2e 必须覆盖卡片的全部效果。融合、同调、超量、连接等召唤手续或特殊召唤条件也属于需要覆盖的内容，应该实际完成一次对应召唤；一个效果有多个分支、选项或处理路径时，每个分支都要有独立用例。
 - 带 `1回合1次`、`1回合只能使用1次`、`这个卡名的效果1回合只能使用1次` 等次数限制的效果，e2e 必须验证发动过后不能再次发动。卡名 1 次的效果还要布置另一张同名卡，确认第一张发动后另一张也不能发动；“这个卡名的①②的效果1回合只能有1次使用其中任意1个”这类共享次数的效果，还要确认这张卡的另一个编号效果也不能发动。
 - 召唤、特殊召唤、从手卡发动魔法·陷阱、盖放魔法·陷阱后，通常会先出现位置/表示形式选择。`return card.summon()`、`return card.specialSummon()`、`return card.activate()`、`return card.sset()` 之后，应紧跟 `advance(SummonPlaceAdvancor())` 或把 `SummonPlaceAdvancor()` 放在随后一次 `advance(...)` 的最前面，再继续断言连锁、选项或选卡 MSG。
+- 如果前面的步骤进行了关键操作，例如召唤、特殊召唤、盖放、指示物变化、`Duel.Hint`、LP 伤害/回复/支付/设置等，下一次进入 `state(...)` 时必须断言 `ctx.currentMessages` 中出现了对应的非选择结果消息。优先断言有明确语义的消息类，例如 `YGOProMsgSummoning` / `YGOProMsgSummoned`、`YGOProMsgSpSummoning` / `YGOProMsgSpSummoned`、`YGOProMsgSet`、`YGOProMsgAddCounter` / `YGOProMsgRemoveCounter`、`YGOProMsgHint` / `YGOProMsgCardHint` / `YGOProMsgPlayerHint`、`YGOProMsgDamage` / `YGOProMsgRecover` / `YGOProMsgPayLpCost` / `YGOProMsgLpUpdate` 等。不要用 `YGOProMsgMove`、`YGOProMsgChaining`、`YGOProMsgChained`、`YGOProMsgChainEnd` 做这个要求的断言，这些消息太多或语义太泛，噪声大。
+- `currentMessages` 只代表自上次 `state(...)` 回调结束清空后，到当前停住的这段流程消息。断言必须放在真正紧跟关键操作的下一次 `state(...)` 里；如果中间又经过了其他 `state(...)`，之前的消息已经被清空，不要把断言放到更晚的状态。
+- `currentMessages` 断言 helper 统一放在 `src/current-messages.ts`，测试从 `src` 按相对路径导入；不要放到 `tests/helper` 或 `tests/helpers`。
+- `expectCurrentMessage(ctx, MsgClass, assertMessage?)` 断言当前这段消息中至少出现过一次 `MsgClass`；如果传入 `assertMessage`，回调拿到最后一条同类消息，必须在里面断言关键字段。适合单条语义明确的消息，例如 `YGOProMsgSet`、`YGOProMsgSpSummoning`、`YGOProMsgDamage`、`YGOProMsgRecover`、`YGOProMsgPayLpCost`。
+- `expectCurrentMessages(ctx, ...MsgClasses)` 批量断言多个消息类都出现过。只在每个消息类本身已经足够表达预期、且不需要检查字段时使用；不要用它来跳过 hint、LP 数值、指示物数量等关键字段断言。
+- `expectCurrentMessageMatching(ctx, MsgClass, expected)` 断言当前这段消息里存在一条 `MsgClass`，且字段包含 `expected`。适合同一段流程可能有多条同类消息时使用，例如多名玩家分别回复 LP、多个提示或多个指示物变化。
+- `expectCurrentHint(ctx, expected)` 专门断言 `YGOProMsgHint`，至少检查能区分语义的字段，例如 `type`、`player`、`desc`。不要写裸的 `expectCurrentMessage(ctx, YGOProMsgHint)`；要确认它确实是预期的 `HINT_SELECTMSG`、`HINTMSG_ATOHAND`、`HINTMSG_SPSUMMON` 等提示。
+- 断言 `YGOProMsgCardHint` / `YGOProMsgPlayerHint` 时，不能只检查消息存在；必须断言具体字段，例如 `type`、`player`、`desc`、`value`。
+- 断言 LP 相关消息时要按消息语义检查数值：`YGOProMsgDamage.value` 是受到多少伤害，`YGOProMsgRecover.value` 是回复多少，`YGOProMsgPayLpCost.cost` 是支付多少；这些都要同时断言 `player`。`YGOProMsgLpUpdate` 是 `Duel.SetLP` 的专用独立消息，表示基本分被设置成多少，只在脚本实际调用 `Duel.SetLP` 时断言，并检查 `player` 和 `lp`。
 - 检索对象、效果对象、素材、解放、费用选择等会决定效果是否写对的关键选择，必须单独 `state(...)` 到对应 MSG 做断言，不能完全依赖自动推进。
 - 关键选择禁止只写 `.advance(SlientAdvancor(), SelectCardAdvancor(...))` 这类在断言前自动通过的代码。必须先停在对应 MSG，例如 `YGOProMsgSelectCard`、`YGOProMsgSelectUnselectCard`、`YGOProMsgSelectSum`、`YGOProMsgSelectTribute`，检查 `msg.cards` / `msg.selectableCards` / `msg.unselectableCards` / `min` / `max` 等字段，明确断言“应该能选的卡在候选里、应该不能选的卡不在候选里”。
 - 关键选择断言后再从同一个 `state(...)` 回调返回选择：单张卡优先找到对应 `CardHandle` 并 `return card.select()`；多张卡选择则 `return SelectCardAdvancor(...filters)`，让这个 advancor 只回应当前已经检查过的 MSG。只有需要手写特殊 response 时才直接用 `msg.prepareResponse(...)`。
@@ -223,6 +232,14 @@ npm test -- workspace/foo/bar/baz/c11111111.spec.ts
 ```bash
 npm test
 ```
+
+每次编辑完 `.spec.ts` 测试文件后，必须运行：
+
+```bash
+npm run lint
+```
+
+不要用 `prettier` 或直接调用底层 `eslint --fix` 代替；本项目统一通过 `npm run lint` 修复和检查测试格式、未使用导入等问题。
 
 脚本和测试都写完后，必须至少运行：
 
