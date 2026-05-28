@@ -155,6 +155,7 @@ npm run check:redtext -- workspace/foo/a.cdb:11111111,22222222 workspace/bar/b.c
 - 用 `ctx.evaluate(...)` 只能检查不会产生交互和状态变化的 Lua 逻辑：
   - `filter`、`condition`、`value` 等纯运算辅助函数。
   - `cost`、`target` 的 `chk==0` 分支，用来确认“是否可以支付/是否存在可选目标”。
+- 在 unit 测 `cost`、`target` 等签名包含 `e` 的方法时，`e` 不允许传 `nil`。必须先取到对应 handler 卡片 `c`，再用 `local e=Effect.CreateEffect(c)` 构造 effect 并传入被测函数，避免绕过或误判脚本里的 `e:GetHandler()`、`e:GetLabel()` 等逻辑。
 - 目标是确认算法正确且不会报错，不要只测 happy path。
 - 禁止在 `ctx.evaluate(...)` 里执行会让玩家操作或改变决斗状态的代码，包括但不限于 `target` 的 `chk~=0` 分支、`operation`、`Duel.Select*`、`Duel.Announce*`、`Duel.Hint`、`Duel.SetOperationInfo`、送墓、除外、破坏、抽卡、特召、注册效果等。需要真实选择和处理时，一律放到 e2e 测试里。
 
