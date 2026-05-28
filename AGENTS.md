@@ -108,7 +108,17 @@
    - 需要客户端交互时读 `ygopro/gframe/`
 
 5. `target` 中正确使用 `Duel.SetOperationInfo`。检索、送墓、从墓地加入手牌、特殊召唤、破坏等效果必须保留正确 `CATEGORY_*`、目标组和数量，否则常见连锁检测会失真。
-6. 写完后不要只看语法，要通过红字检查和测试验证实际流程。
+6. `SetCountLimit` 的 count code 要按官方文本含义写，涉及自定义 count code 时先在 `ygopro/cards.cdb` 搜同类文本并打开对应官方脚本确认。
+
+   - “这个卡名的①②的效果1回合各能使用1次”这类每个编号效果分别计次：第一个效果用 `id`，第二个用 `id+o`，第三个用 `id+2*o`，后续依此类推。优先模仿参考官方脚本的写法。
+   - 例外：如果目标 `.cdb` 里的卡号是连续分配的，且卡号不是 9 位数，不要用 `id+o`、`id+2*o` 这类偏移；改用 `id`、`id+100`、`id+200` 等足够避开相邻卡号的自定义 count code。
+   - 写上述例外前先检查同一个 workspace 里已有脚本的习惯；如果已有其他卡已经使用一套固定 count code 写法，优先尊重当前 workspace 的既有习惯，可以忽略短连续卡号这条例外。
+   - “这个卡名的①②的效果1回合只能有1次使用其中任意1个”这类多个编号效果共享次数：相关效果全部用同一个 `id`。
+   - 同一个编号效果复制多个触发时点（例如召唤成功和特殊召唤成功的 clone）仍然共享同一个 count code，不要因为 clone 额外加 `id+o`。
+   - 如果官方相似脚本使用 `EFFECT_COUNT_CODE_OATH`、`EFFECT_COUNT_CODE_DUEL` 等额外 count flag，必须照 ocgcore/官方脚本的签名和语义确认后再写，不要凭印象拼常量。
+
+7. 只要脚本里使用了 `aux.Stringid(id,n)`，就必须同步编辑目标 `.cdb` 的 `texts.str{n+1}` 字段：`aux.Stringid(id,0)` 对应 `str1`，`aux.Stringid(id,1)` 对应 `str2`，依此类推。这些字符串用于效果描述、选项、确认提示等；缺失会导致客户端显示 unknown 文本。编辑 `.cdb` 时仍然使用 `ygopro-cdb-encode` 通过 node 处理。
+8. 写完后不要只看语法，要通过红字检查和测试验证实际流程。
 
 ## 红字检查
 
