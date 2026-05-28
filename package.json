@@ -16,11 +16,6 @@
     "lint": "eslint --fix .",
     "prepare:ygopro": "ts-node src/prepare-ygopro.ts",
     "prepare:ref": "ts-node src/prepare-ref.ts",
-    "build": "node build.js",
-    "build:cjs": "node build.js cjs",
-    "build:esm": "node build.js esm",
-    "build:types": "node build.js types",
-    "clean": "node build.js clean",
     "test": "jest --passWithNoTests",
     "start": "node dist/index.cjs"
   },
