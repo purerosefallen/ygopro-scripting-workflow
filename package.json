@@ -16,6 +16,7 @@
     "lint": "eslint --fix .",
     "prepare:ygopro": "ts-node src/prepare-ygopro.ts",
     "prepare:ref": "ts-node src/prepare-ref.ts",
+    "check:redtext": "ts-node src/check-redtext.ts",
     "test": "jest --passWithNoTests",
     "start": "node dist/index.cjs"
   },
