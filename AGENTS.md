@@ -170,7 +170,7 @@ npm run check:redtext -- workspace/foo/a.cdb:11111111,22222222 workspace/bar/b.c
   - `cost`、`target` 的 `chk==0` 分支，用来确认“是否可以支付/是否存在可选目标”。
 - 在 unit 测 `cost`、`target` 等签名包含 `e` 的方法时，`e` 不允许传 `nil`。必须先取到对应 handler 卡片 `c`，再用 `local e=Effect.CreateEffect(c)` 构造 effect 并传入被测函数，避免绕过或误判脚本里的 `e:GetHandler()`、`e:GetLabel()` 等逻辑。
 - 如果 unit 里只想验证 `filter`、`condition` 或 `target` 的 `chk==0` 可用性，但被测逻辑内部调用了 `Duel.IsExistingTarget`，在 `ctx.evaluate(...)` 里可以临时写 `local old=Duel.IsExistingTarget; Duel.IsExistingTarget=Duel.IsExistingMatchingCard`，执行纯判断后立刻恢复 `Duel.IsExistingTarget=old`。这只用于“是否存在可选对象”的纯判断，不能借此执行真正的选对象流程、`target` 的 `chk~=0` 分支或任何会改变状态的处理。
-- 目标是确认算法正确且不会报错，不要只测 happy path。
+- 目标是确认算法正确且不会报错，不要只测 happy path；对 `filter`、`condition`、`value`、`cost`/`target` 的 `chk==0` 等返回布尔值的纯判断，必须分别覆盖 `true` 和 `false` 两种结果。
 - 禁止在 `ctx.evaluate(...)` 里执行会让玩家操作或改变决斗状态的代码，包括但不限于 `target` 的 `chk~=0` 分支、`operation`、`Duel.Select*`、`Duel.Announce*`、`Duel.Hint`、`Duel.SetOperationInfo`、送墓、除外、破坏、抽卡、特召、注册效果等。需要真实选择和处理时，一律放到 e2e 测试里。
 
 ### E2E 测试
