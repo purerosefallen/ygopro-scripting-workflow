@@ -135,7 +135,7 @@
 
 1. 读取目标卡效果文本，按游戏王规则拆出每个效果的发动时机、满足条件、代价、对象、处理、限制和分类；不能凭直觉擅自猜测文本含义，必须把拆分结论和 `ygopro/cards.cdb` 中已有效果文本字样及对应脚本互相印证。
 2. 用 `ygopro-cdb-encode` 在 `ygopro/cards.cdb` 中按效果关键字、字段、类别和卡片种类搜索相似官方卡。参考卡尽可能优先选择第 9 期之后的严谨文本，也就是 `desc` 包含 `①：` 字样的卡；如果只能找到旧文本，不要直接照字面理解，要继续找同类新文本或脚本证据来排除旧文本不规范的误导。
-3. 打开相似卡的 `ygopro/script/c{code}.lua`，用官方脚本确认这些文本字样实际对应的 `SetCode(EVENT_XXX)`、`condition`、`cost`、`target`、`operation` 等写法，再模仿对应段落；没有脚本证据时不要自行发明处理方式。
+3. 打开相似卡的 `ygopro/script/c{code}.lua`，用官方脚本确认这些文本字样实际对应的 `SetCode(EVENT_XXX)`、`condition`、`cost`、`target`、`operation` 等写法，再模仿对应段落；如果没有完全对应的脚本例子，需要写新的算法，也要先用相近官方脚本、ocgcore API 语义和游戏规则确认边界，并用测试覆盖关键分支。
 4. 对每个 Lua API、常量、utility/procedure 调用，回到本仓库确认签名：
 
    - `ygopro/script/utility.lua`
