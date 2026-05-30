@@ -92,6 +92,45 @@
 
 不满足以上条件的效果卡、魔法卡、陷阱卡，以及灵摆通常怪兽，都按效果文本写脚本。
 
+## 正确阅读效果文本
+
+写脚本前必须先把效果文本读成“发动前要满足什么”和“连锁处理时实际做什么”两部分，不要只按中文顺序直接堆进同一个函数里。
+
+理解效果文本必须参考 `ygopro/cards.cdb` 里已有效果文本字样，并结合对应卡片脚本理解；不能擅自猜测卡片效果处理方式。
+
+理解效果文本前先确认目标 `.cdb` 的 `type` 字段，把二进制标志拆开看清楚是 `TYPE_MONSTER`、`TYPE_SPELL`、`TYPE_TRAP` 还是其他组合类型；不同种类的卡即便效果文本字样相同，处理差异也可能很大。
+
+1. 先区分效果的发动条件、代价、对象和处理：
+
+   - 发动的时机写在效果本身的类型、范围和事件里；触发类文本里的“召唤成功的场合”“被破坏的场合”“攻击宣言时”等通常对应 `SetCode(EVENT_XXX)`，自由连锁通常对应 `SetCode(EVENT_FREE_CHAIN)`，快速效果还要结合 `SetType(EFFECT_TYPE_QUICK_*)`、`SetHintTiming(...)` 等官方写法确认。
+   - `condition` 写效果在当前事件或发动时机下还需要满足的条件。正向例子：`万华镜-华丽的分身-`（`ygopro/script/c90219263.lua`）文本“场上有「鹰身女郎」存在的场合才能发动”是 `condition`；“从手卡·卡组把1只「鹰身女郎」或「鹰身女郎三姐妹」特殊召唤”是 `target` 检查和 `operation` 处理。反向提醒：“召唤成功的场合”“对方怪兽攻击宣言时”等触发事件通常由 `SetCode(EVENT_XXX)` 表达，不要混进 `condition` 的职责里。
+   - `cost` 写“发动才能支付/送去墓地/除外/解放/丢弃”等真正的发动代价；`chk==0` 只判断是否能支付，`chk~=0` 才实际支付。
+   - `target` 写发动时必须完成的检查和选择，包括 `chk==0` 的可发动性、取对象、`Duel.SetOperationInfo`、以及发动时就要决定的类别信息。
+   - `operation` 写效果处理文本，也就是连锁处理时才发生的动作。文本里的“那张卡破坏”“那之后，选1张卡……”“可以……”等处理，不要提前在 `target` 里执行。
+
+2. 遇到本节下面出现的关键字样或近似句式时，先用 `ygopro-cdb-encode` 在 `ygopro/cards.cdb` 搜同类官方文本，再打开对应的 `ygopro/script/c{code}.lua` 对照写法。至少要搜这些方向：
+
+   - 找参考卡时尽可能优先寻找第 9 期之后的文本，也就是效果文本包含 `①：` 字样的卡。这类文本更严谨；不包含 `①：` 的旧文本要特别考虑旧游戏王文本不规范带来的误导，不要只按旧文本字面猜处理。
+   - `为对象`、`以...为对象才能发动`：确认是否是取对象效果，以及官方如何写 `EFFECT_FLAG_CARD_TARGET`、`chkc`、`Duel.IsExistingTarget`、`Duel.SelectTarget`。
+   - `选`、`选1张卡`、`那之后，选`：确认这个“选”是在发动时取对象，还是在 `operation` 处理时才选择。
+   - 目标卡或相似官方卡名，例如 `爆龙剑士 点火星·日珥`。官方脚本 `ygopro/script/c18239909.lua` 的①效果是典型例子：文本先“以场上1只灵摆怪兽或者灵摆区域1张卡为对象”发动，所以第一张卡用 `SelectTarget`；处理成功后又“选场上1张卡回到持有者卡组”，这不是取对象，而是在 `operation` 里用 `SelectMatchingCard` 选择，并在玩家选完后 `Duel.HintSelection(g)`。
+   - `SetCardTarget`：只有需要把某张卡作为持续关联对象记录在卡上时才用，先搜官方脚本里的 `SetCardTarget` 例子确认语义，例如 `ygopro/script/c39531794.lua`、`ygopro/script/c59011257.lua`；不要把它当成普通取对象的替代品。
+
+3. 判断是否是取对象效果时，以效果文本是否存在“为对象”一类表述为准，不要因为处理过程里出现“选”就自动当成取对象。
+
+   - 取对象效果必须在 `Effect` 上设置 `EFFECT_FLAG_CARD_TARGET`。
+   - `target` 的 `chk==0` 分支要用 `Duel.IsExistingTarget(...)` 判断可选对象。
+   - `target` 的 `chk~=0` 分支要用 `Duel.SelectTarget(...)` 选择对象，并用选出的目标组写正确的 `Duel.SetOperationInfo(...)`。
+   - `operation` 中取回对象时，通常用 `Duel.GetFirstTarget()` 或从 chain info 取目标组，并检查 `tc:IsRelateToEffect(e)` 后再处理。
+   - `target` 签名包含 `chkc` 时必须写 `chkc` 判定。单一对象且能重新判定的，按对象所在区域、控制者和 filter 返回；如果效果要求同时取 2 个以上对象、分多组取对象、或后续对象选择依赖前一个选择，通常写 `if chkc then return false end`，例如 `ygopro/script/c69327790.lua` 的多组取对象流程，再模仿官方脚本处理完整选择流程。
+
+4. 不是取对象的处理时选择，必须留在 `operation` 里：
+
+   - 不设置 `EFFECT_FLAG_CARD_TARGET`，不在 `target` 里 `SelectTarget`。
+   - `chk==0` 需要判断是否有可处理卡时，用 `Duel.IsExistingMatchingCard(...)` 等非取对象 API。
+   - `operation` 里用 `Duel.SelectMatchingCard(...)`、`Duel.SelectReleaseGroup(...)` 等实际选择；具体 API 必须回到官方脚本或 `ygopro/ocgcore/libduel.cpp` 确认签名。
+   - 玩家做出选择后，如果这次选择决定了将要处理哪张卡，必须写 `Duel.HintSelection(g)`，再执行送墓、破坏、回手、回卡组、特殊召唤等处理。
+
 ## 编写脚本流程
 
 1. 读取目标卡效果文本，按游戏王规则拆出每个效果的发动条件、代价、对象、处理、限制和分类。
