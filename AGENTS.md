@@ -129,7 +129,7 @@
    - 不设置 `EFFECT_FLAG_CARD_TARGET`，不在 `target` 里 `SelectTarget`。
    - `chk==0` 需要判断是否有可处理卡时，用 `Duel.IsExistingMatchingCard(...)` 等非取对象 API。
    - `operation` 里用 `Duel.SelectMatchingCard(...)`、`Duel.SelectReleaseGroup(...)` 等实际选择；具体 API 必须回到官方脚本或 `ygopro/ocgcore/libduel.cpp` 确认签名。
-   - 玩家做出选择后，如果这次选择决定了将要处理哪张卡，必须写 `Duel.HintSelection(g)`，再执行送墓、破坏、回手、回卡组、特殊召唤等处理。
+   - 玩家在处理时选择场上的卡、且这次选择决定了将要处理哪张卡时，必须写 `Duel.HintSelection(g)`，再执行送墓、破坏、回手、回卡组等处理。
 
 ## 编写脚本流程
 
