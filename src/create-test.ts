@@ -21,6 +21,7 @@ export const createTest = (
 
   return useYGOProTest(
     {
+      coverage: true,
       ...options,
       cdb: [...toArray(options.cdb), resolve(ygoproDir, 'cards.cdb')],
       scriptPath: [

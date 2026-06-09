@@ -25,6 +25,8 @@
 - `ref/ygopro-msg-encode/`: MSG/CTOS/STOC 编解码和 response 参考。
 - `ref/koishipro-core.js/`: OCGCore JS 封装参考。
 - `src/create-test.ts`: 本项目测试入口，自动附加 `ygopro/cards.cdb` 和 `ygopro/script/`。
+- `src/create-coverage.ts`: Lua 行覆盖率测试入口，创建 coverage registry 并在 `afterAll` 自动打印汇总。
+- `src/lua-coverage-summary.ts`: coverage 输出格式，列出每个卡片脚本没覆盖到的可执行行和 hook-only 行。
 - `src/check-redtext.ts`: 红字检查命令实现。
 - `tests/sample/standalone.spec.ts`: e2e 测试结构范例。
 
@@ -199,6 +201,39 @@ npm run check:redtext -- workspace/foo/a.cdb:11111111,22222222 workspace/bar/b.c
 测试需要额外 fixture 时，放在对应 `.spec.ts` 同级目录下的 `fixtures/` 子目录，例如 `tests/workspace/foo/bar/baz/fixtures/helper.cdb` 或 `tests/workspace/foo/bar/baz/fixtures/script/c11111111.lua`。fixture 可以包含 `.cdb`、配套 `script/`、图片或其他测试辅助文件；不要放到顶层 `tests/fixtures/`，应跟使用它的目标测试目录归档在一起。
 
 每个测试文件必须包含 unit 和 e2e 两类测试。
+
+### Lua 行覆盖率
+
+每个写卡片脚本的 `.spec.ts` 都必须开启 Lua coverage 汇总。`createTest` 默认会传入 `coverage: true`，测试文件只需要创建 registry，并在每个 `createTest` 回调结束前把当前 duel 的 coverage 加进去：
+
+```ts
+import { resolve } from 'path';
+import { createCoverage, createTest } from '../../src';
+
+describe('...', () => {
+  const scriptDir = resolve(__dirname, '../../../workspace/foo/bar/script');
+  const coverageRegistry = createCoverage({ scriptDir });
+
+  it('...', async () => {
+    await createTest({ cdb, scriptPath: scriptDir }, (ctx) => {
+      ctx
+        .addCard(...)
+        .advance(...)
+        .state(...);
+
+      coverageRegistry.addFrom(ctx);
+    });
+  });
+});
+```
+
+- `scriptDir` 是必填项，默认测试目标是 workspace 脚本。它必须指向目标 `.cdb` 同级的 `script/` 目录，并且应与 `createTest({ scriptPath })` 里实际优先加载的脚本目录一致。
+- `createCoverage()` 会自动注册 `afterAll`，不要在测试里手写 `afterAll(() => logLuaCoverageSummary(...))`。
+- 每个 `it` 里如果创建了一个或多个 duel，每个 duel 流程结束后都要调用 `coverageRegistry.addFrom(ctx)`；不要手写 `ctx.getAllCoverages()` 再 `registry.add(...)`。
+- 如果某个测试显式传了 `coverage: false`，该测试不会产生 coverage；除非是非常特殊的性能或兼容性用例，否则不要关闭。
+- coverage 输出里的 `missing executable lines` 是后续补测试的待办清单。写完 e2e 后必须看这些行，对照 `script/c{code}.lua` 判断漏掉的是哪个效果、分支、代价、对象、处理、失败路径或次数限制，并继续补 unit/e2e 用例直到关键逻辑被覆盖。
+- coverage 输出里的 `hook-only hit lines` 是 Lua hook 命中了但 luaparse 不认为是可执行语句的行，常见是 `end`、多行条件/返回的续行。它用来解释 raw hit 数量，不要求为了这些行单独补测试。
+- 不要只为了提高比例写没有断言的流程。补 coverage 时仍然要断言 MSG、候选集合、区域变化、数值变化、次数限制和连锁可用性。
 
 ### Unit 测试
 
