@@ -67,6 +67,6 @@
     "koishipro-core.js": "^1.5.4",
     "sql.js": "^1.14.1",
     "ygopro-cdb-encode": "^1.1.0",
-    "ygopro-jstest": "^1.1.6"
+    "ygopro-jstest": "^1.1.7"
   }
 }

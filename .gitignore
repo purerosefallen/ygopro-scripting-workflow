@@ -36,9 +36,11 @@ lerna-debug.log*
 /data
 /output
 /config.yaml
+/wasm-bin
 /ygopro
 /ref
 
 /workspace
 /tests/workspace
+/src/workspace
 /ref
