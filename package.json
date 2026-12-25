@@ -64,9 +64,9 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "koishipro-core.js": "^2.0.1",
+    "koishipro-core.js": "^2.0.2",
     "sql.js": "^1.14.1",
     "ygopro-cdb-encode": "^1.1.1",
-    "ygopro-jstest": "^1.2.1"
+    "ygopro-jstest": "^1.2.3"
   }
 }
